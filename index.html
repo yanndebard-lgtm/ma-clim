@@ -282,9 +282,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 function infos(){
   const mode = modeMaison(), pref = MODES[mode].pref, r = S.statut.piece;
   const etat = r[pref + "_setpoint_mode"] || "home", fin = r[pref + "_setpoint_end_time"];
-  const txt = {manual:"Consigne manuelle" + (fin ? " jusqu'à " + new Date(fin*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""),
+  const telecommande = etat === "manual" && !(fin && Number(fin) % 60 === 37);   // pas signé Ma Clim = télécommande
+  const txt = {manual: telecommande ? "Télécommande prioritaire" : "Consigne manuelle" + (fin ? " jusqu'à " + new Date(fin*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""),
                off:"Arrêtée", home:"Suit le planning", max:"Puissance maximale", hg:"Hors-gel", away:"Mode absent"}[etat] || etat;
-  return {mode, etat, txt, mesure:r.therm_measured_temperature, hum:r.humidity, consigne:r[pref + "_setpoint_temperature"], joignable:r.reachable !== false};
+  return {mode, etat, txt, telecommande, mesure:r.therm_measured_temperature, hum:r.humidity, consigne:r[pref + "_setpoint_temperature"], joignable:r.reachable !== false};
 }
 function afficher(){
   const i = infos(), mode = i.mode;
@@ -301,6 +302,7 @@ function afficher(){
       <button class="pm" data-pas="0.5" aria-label="Monter">+</button></div>
     <div class="durees">pendant ${[60,180,360].map(d => `<span class="chip ${S.duree === d ? "on" : ""}" data-duree="${d}">${d/60} h</span>`).join("")}</div>
   </section>`;
+  if (i.telecommande) h += `<section class="carte" style="background:#EEF4FF;border-color:#C7D7F5"><h2>Télécommande prioritaire</h2><p class="sous">Consigne ${fr(i.consigne)} °C réglée avec la télécommande : scénarios et robot en pause jusqu'à ce que vous relanciez le scénario.</p><button class="prim-large" id="btnRelancer" style="color:#fff;background:linear-gradient(135deg,#4F86D8,#2B4F96)">Relancer le scénario</button></section>`;
   const autre = S.scenarios.find(s => s.actif && s.mode !== mode);
   if (autre && !actif) h += `<div class="err">Votre scénario « ${esc(scenarioDuJour(new Date(), autre.mode))} » ne s'applique pas encore : la maison est en mode ${MODES[mode].nom.toLowerCase()}. Dans l'appli Netatmo Home + Control, passez-la en mode ${MODES[autre.mode].nom.toLowerCase()}.</div>`;
   h += `<section class="carte"><h2>Ma journée</h2><p class="sous">${actif ? "Scénario : " + esc(auj) : "Aucun planning actif pour le mode " + MODES[mode].nom.toLowerCase() + "."}</p>
@@ -337,7 +339,7 @@ document.addEventListener("click", ev => {
     $("#valCons").textContent = fr(S.voulue,1) + "°";
     clearTimeout(S.timer);
     S.timer = setTimeout(() => { const t = S.voulue, m = modeMaison(), d = S.duree;
-      action(() => setPiece({[MODES[m].pref+"_setpoint_mode"]:"manual", [MODES[m].pref+"_setpoint_temperature"]:t, [MODES[m].pref+"_setpoint_end_time"]:Math.round(Date.now()/1000 + d*60)}),
+      action(() => setPiece({[MODES[m].pref+"_setpoint_mode"]:"manual", [MODES[m].pref+"_setpoint_temperature"]:t, [MODES[m].pref+"_setpoint_end_time"]:Math.floor((Date.now()/1000 + d*60)/60)*60 + 37}),   // :37 = signé Ma Clim
              "Consigne " + fr(t) + " °C pendant " + d/60 + " h.").then(() => S.voulue = null); }, 1300);
   }
   else if (b.dataset.duree){ S.duree = Number(b.dataset.duree); localStorage.setItem("duree", S.duree); afficher(); }
@@ -345,6 +347,7 @@ document.addEventListener("click", ev => {
   else if (b.dataset.auj){ const sc = S.scenarios.find(s => s.id === b.dataset.auj); action(() => choisirAujourdhui(sc), "Aujourd'hui : « " + sc.nom + " »."); }
   else if (b.dataset.dem){ const sc = S.scenarios.find(s => s.id === b.dataset.dem); action(() => choisirDemain(sc), "Demain : « " + sc.nom + " » (bascule à minuit)."); }
   else if (b.id === "btnArret"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"off"}), "Clim arrêtée."); }
+  else if (b.id === "btnRelancer"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"home"}), "Scénario relancé."); }
   else if (b.id === "btnReprendre"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"home"}), "La pièce suit de nouveau le planning."); }
 });
 $("#btnMaj").addEventListener("click", () => S.cfg && action(async () => {}, "À jour."));
