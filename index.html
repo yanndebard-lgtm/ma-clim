@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ma Clim">
+<meta name="theme-color" content="#141F3C">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-180.png">
+<title>Ma Clim</title>
+<style>
+:root{
+  --fond1:#4F86D8;--fond2:#24427F;--fond3:#141F3C;--fond4:#0D1326;
+  --carte:#F3F6FC;--blanc:#FFFFFF;--texte:#0F172A;--gris:#64748B;--bord:#E4EAF4;
+  --bleu:#2F5FB3;--bleuf:#1E3A8A;--rouge:#B91C1C;--jaune1:#FFE27A;--jaune2:#F5B22E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;color:var(--texte)}
+body{background:linear-gradient(180deg,var(--fond1) 0%,var(--fond2) 22%,var(--fond3) 52%,var(--fond4) 100%) fixed;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+body:before{content:"";position:fixed;left:-140px;top:-160px;width:360px;height:360px;border-radius:50%;
+  background:radial-gradient(rgba(255,255,255,.25),rgba(255,255,255,0) 70%);pointer-events:none}
+header{display:flex;align-items:center;gap:12px;margin:4px 2px 16px;color:#EEF3FF;position:relative}
+.logo{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.55),rgba(255,255,255,.12));display:grid;place-items:center;font-size:20px}
+header h1{font-size:19px;margin:0;font-weight:600}
+header small{display:block;color:#B2C4E6;font-size:12px;margin-top:1px}
+header button{margin-left:auto}
+.btn-rond{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:17px}
+.hero{border-radius:24px;padding:20px 20px 18px;color:#fff;background:linear-gradient(145deg,#4F86D8,#172B57);box-shadow:0 10px 30px rgba(5,10,24,.35)}
+.hero.froid{background:linear-gradient(145deg,#3B82F6,#1E3A8A)}
+.hero.arret{background:linear-gradient(145deg,#64748B,#334155)}
+.hero .petit{font-size:11.5px;letter-spacing:.06em;color:#C7D7F5;font-weight:600;text-transform:uppercase}
+.hero .mesure{font-size:52px;font-weight:600;line-height:1.05;margin:4px 0 8px}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puce{font-size:12px;font-weight:600;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.2);color:#E0EAFF}
+.puce.jaune{background:var(--jaune1);color:#3A2400}
+.puce.rouge{background:#DC2626;color:#fff}
+.consigne{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.18)}
+.consigne .val{font-size:36px;font-weight:600;min-width:110px;text-align:center}
+.pm{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;font-size:28px;line-height:1}
+.pm:active{background:rgba(255,255,255,.35)}
+.durees{display:flex;justify-content:center;gap:6px;margin-top:12px;font-size:12.5px;color:#C7D7F5;align-items:center}
+.durees span.chip{padding:4px 11px;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font-weight:600}
+.durees span.chip.on{background:#fff;color:var(--bleuf)}
+.carte{background:var(--blanc);border:1px solid var(--bord);border-radius:20px;padding:16px;margin-top:14px;box-shadow:0 4px 18px rgba(30,50,90,.08)}
+.carte h2{font-size:16px;margin:0 0 2px}
+.carte p.sous{font-size:12.5px;color:var(--gris);margin:0 0 12px}
+.seg{display:flex;gap:6px}
+.seg button,.b2{flex:1;border:1px solid #D6E0F0;background:#EEF3FB;color:var(--bleuf);font-weight:600;font-size:14px;padding:11px 8px;border-radius:13px}
+.seg button.on{background:linear-gradient(135deg,#4F86D8,#2B4F96);color:#fff;border-color:transparent}
+.b2.danger{color:var(--rouge);background:#FEF2F2;border-color:#FECACA}
+.ligne2{display:flex;gap:8px}
+.frise{display:flex;height:30px;border-radius:9px;overflow:hidden;background:#E2E8F0;position:relative}
+.frise div{display:grid;place-items:center;font-size:11.5px;font-weight:600;color:#1F2937;border-right:1px solid #fff;overflow:hidden;white-space:nowrap}
+.frise div:last-child{border-right:0}
+.frise .maint{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#0F172A}
+.heures{display:flex;justify-content:space-between;font-size:10.5px;color:#94A3B8;margin-top:4px}
+.prog{display:flex;gap:10px}
+.prog > div{flex:1;background:#F3F6FC;border-radius:14px;padding:10px 12px}
+.prog small{color:var(--gris);font-size:11.5px}
+.prog b{display:block;font-size:14.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc{border:1px solid var(--bord);border-radius:16px;padding:12px;margin-top:10px}
+.sc.courant{background:#EEF4FF;border-color:#93B4EE}
+.sc .tete{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sc .tete b{font-size:15px;flex:1}
+.mini{font-size:11px;font-weight:600;border-radius:8px;padding:2px 8px}
+.mini.chaud{background:#FFEDD5;color:#9A3412}.mini.froid{background:#DBEAFE;color:#1E40AF}.mini.ok{background:#D1FAE5;color:#065F46}
+.sc .actions{display:flex;gap:8px;margin-top:10px}
+.sc .actions button{flex:1;border:0;border-radius:12px;padding:10px;font-weight:600;font-size:13.5px;background:#EEF3FB;color:var(--bleuf)}
+.sc .actions button.prim{background:linear-gradient(135deg,#4F86D8,#2B4F96);color:#fff}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:#0F172A;color:#fff;border-radius:14px;padding:13px 16px;font-size:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(150%);transition:transform .3s}
+.toast.on{transform:none}
+.attente{opacity:.55;pointer-events:none}
+.centre{color:#EEF3FF;text-align:center;padding:40px 10px}
+.centre h2{font-size:20px}
+.centre .carte{color:var(--texte)}
+.centre .carte h2{font-size:16px}
+.logo img{width:44px;height:44px;border-radius:50%}
+.centre p{color:#C7D7F5;font-size:15px;line-height:1.45}
+.etape{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:14px;margin:10px 0;text-align:left;color:#EEF3FF;font-size:15px}
+.etape b{color:#FFE27A}
+textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid #D6E0F0;padding:10px;font-size:13px}
+.prim-large{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:600;color:#3A2400;background:linear-gradient(135deg,var(--jaune1),var(--jaune2));margin-top:12px}
+.err{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;border-radius:14px;padding:12px;margin-top:12px;font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="icone-180.png" alt=""></div>
+  <div><h1>Ma Clim</h1><small id="sousTitre">Netatmo</small></div>
+  <button class="btn-rond" id="btnMaj" aria-label="Actualiser">↻</button>
+</header>
+<main id="app"><div class="centre"><p>Chargement…</p></div></main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const API = "https://api.netatmo.com/api", TOKEN = "https://api.netatmo.com/oauth2/token";
+const MODES = {
+  heating:{nom:"Chauffage", pref:"therm",   type:"therm",   champ:"therm_setpoint_temperature"},
+  cooling:{nom:"Climatisation", pref:"cooling", type:"cooling", champ:"cooling_setpoint_temperature"},
+  auto:   {nom:"Automatique", pref:"auto",  type:"auto",    champ:"auto_setpoint_temperature"}
+};
+const $ = s => document.querySelector(s);
+const fr = (v, d=1) => Number(v).toLocaleString("fr-FR", {minimumFractionDigits:0, maximumFractionDigits:d});
+const hh = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+let S = { cfg:null, acces:null, expire:0, ctx:null, statut:null, scenarios:[], voulue:null, timer:null,
+          duree: Number(localStorage.getItem("duree") || 180) };
+
+// ------------------------------------------------------------ configuration (QR code du PC)
+function lireConfig(){
+  try { const c = JSON.parse(localStorage.getItem("cfg") || "null"); if (c && c.i && c.s) return c; } catch(e){}
+  return null;
+}
+function configDepuisLien(){
+  const h = location.hash;
+  if (!h.startsWith("#c=")) return null;
+  try {
+    const b = h.slice(3).replace(/-/g,"+").replace(/_/g,"/");
+    const c = JSON.parse(decodeURIComponent(escape(atob(b))));
+    return (c.i && c.s && (c.r || c.a)) ? c : null;
+  } catch(e){ return null; }
+}
+const estInstallee = () => window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+
+// ------------------------------------------------------------ jetons
+async function jeton(){
+  if (S.acces && Date.now() < S.expire) return S.acces;
+  if (S.cfg.a && !S.cfg.r) { S.acces = S.cfg.a; S.expire = Date.now() + 3e6; return S.acces; }   // essai (jeton seul)
+  const corps = new URLSearchParams({grant_type:"refresh_token", refresh_token:S.cfg.r, client_id:S.cfg.i, client_secret:S.cfg.s});
+  const r = await fetch(TOKEN, {method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"}, body:corps});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("CONNEXION");
+  S.acces = j.access_token; S.expire = Date.now() + (Number(j.expires_in || 10800) - 120) * 1000;
+  if (j.refresh_token && j.refresh_token !== S.cfg.r) { S.cfg.r = j.refresh_token; localStorage.setItem("cfg", JSON.stringify(S.cfg)); }
+  return S.acces;
+}
+async function api(chemin, methode="GET", corps=null, formulaire=false){
+  for (let essai = 1; essai <= 3; essai++){
+    const h = {Authorization: "Bearer " + await jeton()};
+    let opt = {method:methode, headers:h};
+    if (corps){
+      if (formulaire){ h["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8"; opt.body = new URLSearchParams(corps); }
+      else { h["Content-Type"] = "application/json; charset=utf-8"; opt.body = JSON.stringify(corps); }
+    }
+    const r = await fetch(API + "/" + chemin, opt);
+    const j = await r.json().catch(() => ({}));
+    if (r.status >= 500 && essai < 3){ await new Promise(ok => setTimeout(ok, 800*essai)); continue; }
+    if (r.status === 401 || r.status === 403){ S.acces = null; if (essai < 2) continue; }
+    if (!r.ok) throw new Error((j.error && j.error.message) || ("Erreur " + r.status));
+    if (j.body && j.body.error) throw new Error(j.body.error.message);
+    return j;
+  }
+}
+
+// ------------------------------------------------------------ lecture (même logique que le logiciel PC)
+async function chargerMaison(){
+  const homes = (await api("homesdata")).body.homes || [];
+  let m = homes.find(h => (h.modules||[]).some(x => x.type === "NAC")) || homes[0];
+  if (!m) throw new Error("Aucune maison sur le compte Netatmo.");
+  const clim = (m.modules||[]).find(x => x.type === "NAC");
+  let piece = clim && (m.rooms||[]).find(r => r.id === clim.room_id || (r.module_ids||[]).includes(clim.id));
+  if (!piece) piece = (m.rooms||[])[0];
+  S.ctx = {maison:m, clim, piece};
+  S.scenarios = lireScenarios(m);
+}
+async function chargerStatut(){
+  const st = (await api("homestatus?home_id=" + encodeURIComponent(S.ctx.maison.id))).body.home;
+  S.statut = { piece:(st.rooms||[]).find(r => r.id === S.ctx.piece.id) || {},
+               clim:(st.modules||[]).find(x => S.ctx.clim && x.id === S.ctx.clim.id) || {} };
+}
+function profilJour(pl, jour, champ){
+  const zones = {};
+  (pl.zones||[]).forEach(z => { let t = null; (z.rooms||[]).forEach(r => { if (r[champ] != null) t = Number(r[champ]); }); zones[z.id] = t; });
+  const tt = (pl.timetable||[]).slice().sort((a,b) => a.m_offset - b.m_offset);
+  if (!tt.length) return [];
+  const deb = jour*1440, fin = deb + 1440;
+  let avant = null; tt.forEach(e => { if (e.m_offset <= deb) avant = e; }); if (!avant) avant = tt[tt.length-1];
+  const p = [{M:0, T:zones[avant.zone_id]}];
+  tt.forEach(e => { if (e.m_offset > deb && e.m_offset < fin) p.push({M:e.m_offset-deb, T:zones[e.zone_id]}); else if (e.m_offset === deb) p[0].T = zones[e.zone_id]; });
+  return p.filter((x,i) => i === 0 || x.T !== p[i-1].T);
+}
+function suite(nom){
+  const m = /^(.+) puis (.+) dès le (\d{2})\/(\d{2})$/.exec(nom || "");
+  if (!m) return null;
+  const now = new Date(); let d = new Date(now.getFullYear(), Number(m[4])-1, Number(m[3]));
+  if (d < new Date(now.getTime() - 200*864e5)) d.setFullYear(d.getFullYear()+1);
+  return {avant:m[1], apres:m[2], des:d};
+}
+function lireScenarios(m){
+  return (m.schedules||[]).filter(s => s.name && (s.type === "therm" || s.type === "cooling")).map(s => {
+    const mode = s.type === "cooling" ? "cooling" : "heating";
+    const jours = [0,1,2,3,4,5,6].map(j => profilJour(s, j, MODES[mode].champ));
+    return {id:s.id, nom:s.name, mode, actif:!!s.selected, jours, profil:jours[0], prog:suite(s.name)};
+  });
+}
+function scenarioDuJour(date, mode){
+  const a = S.scenarios.find(s => s.actif && (!mode || s.mode === mode));
+  if (!a) return "";
+  if (a.prog){ const d0 = new Date(date.getFullYear(), date.getMonth(), date.getDate()); return d0 >= a.prog.des ? a.prog.apres : a.prog.avant; }
+  return a.nom;
+}
+const jourSemaine = d => (d.getDay() + 6) % 7;     // lundi = 0
+const modeMaison = () => S.ctx.maison.temperature_control_mode || "heating";
+
+// ------------------------------------------------------------ écriture
+function corpsPlanning(mode, jours){
+  const champ = MODES[mode].champ;
+  const temps = [...new Set(jours.flat().map(p => Number(p.T)))].sort((a,b) => b-a);
+  if (temps.length > 8) throw new Error("Trop de températures différentes.");
+  const base = [0,1,5], zones = [], idx = {};
+  for (let i = 0; i < Math.max(3, temps.length); i++){
+    const t = i < temps.length ? temps[i] : temps[temps.length-1];
+    if (i < temps.length) idx[t] = i;
+    zones.push({id:i, name:fr(t)+" °C", type: i < 3 ? base[i] : 4, rooms:[{id:S.ctx.piece.id, [champ]:t}]});
+  }
+  let tt = []; jours.forEach((p, j) => p.forEach(x => tt.push({zone_id:idx[Number(x.T)], m_offset:j*1440 + x.M})));
+  tt.sort((a,b) => a.m_offset - b.m_offset);
+  tt = tt.filter((e,i) => i === 0 || e.zone_id !== tt[i-1].zone_id);
+  return {zones, timetable:tt};
+}
+async function setMode(mode){ await api("setstate","POST",{home:{id:S.ctx.maison.id, temperature_control_mode:mode}}); }
+async function setPiece(champs){ await api("setstate","POST",{home:{id:S.ctx.maison.id, rooms:[Object.assign({id:S.ctx.piece.id}, champs)]}}); }
+async function activer(id, type){
+  const b = {home_id:S.ctx.maison.id, schedule_id:id}; if (type === "cooling") b.schedule_type = "cooling";
+  await api("switchhomeschedule","POST",b,true);
+}
+async function nettoyer(garder){
+  for (const s of (S.ctx.maison.schedules||[])) if (s.id !== garder && s.name && suite(s.name)) { try { await api("deletehomeschedule","POST",{home_id:S.ctx.maison.id, schedule_id:s.id}); } catch(e){} }
+}
+async function essaiMode(mode){ if (modeMaison() !== mode) { try { await setMode(mode); } catch(e){} } }   // Netatmo refuse souvent (400)
+async function choisirAujourdhui(sc){
+  await essaiMode(sc.mode);
+  await activer(sc.id, MODES[sc.mode].type);
+  try { await setPiece({[MODES[sc.mode].pref + "_setpoint_mode"]:"home"}); } catch(e){}
+  await nettoyer(sc.id);
+}
+async function choisirDemain(sc){
+  const auj = new Date(), j = jourSemaine(auj);
+  const actif = S.scenarios.find(s => s.actif && s.mode === sc.mode);
+  let nomAuj = (scenarioDuJour(auj, sc.mode) || "Actuel").replace(/ puis .*$/, "");
+  const jours = [0,1,2,3,4,5,6].map(() => sc.profil);
+  if (actif) jours[j] = actif.jours[j];
+  const dem = new Date(auj.getTime() + 864e5);
+  const nom = nomAuj + " puis " + sc.nom + " dès le " + String(dem.getDate()).padStart(2,"0") + "/" + String(dem.getMonth()+1).padStart(2,"0");
+  const c = corpsPlanning(sc.mode, jours);
+  const corps = {home_id:S.ctx.maison.id, name:nom, schedule_type:MODES[sc.mode].type, zones:c.zones, timetable:c.timetable};
+  const ref = (S.ctx.maison.schedules||[]).find(s => s.type === "therm" && s.hg_temp);
+  if (sc.mode === "heating"){ corps.hg_temp = ref ? ref.hg_temp : 7; corps.away_temp = ref ? ref.away_temp : 12; } else corps.cooling_away_temp = 30;
+  const id = (await api("createnewhomeschedule","POST",corps)).body.schedule_id;
+  await essaiMode(sc.mode);
+  await activer(id, MODES[sc.mode].type);
+  await nettoyer(id);
+}
+
+// ------------------------------------------------------------ affichage
+function couleur(t, mode){
+  if (mode === "cooling") return t <= 20 ? "#3B82F6" : t <= 23 ? "#60A5FA" : t <= 25 ? "#93C5FD" : "#CBD5E1";
+  return t < 17 ? "#93C5FD" : t < 19 ? "#A5B4FC" : t < 20 ? "#C4B5FD" : t < 21 ? "#FCD34D" : t < 22 ? "#FDBA74" : t < 23 ? "#FB923C" : "#F87171";
+}
+function frise(profil, mode, maintenant, heures=true){
+  let h = '<div class="frise">';
+  profil.forEach((p,i) => {
+    const fin = i+1 < profil.length ? profil[i+1].M : 1440, d = fin - p.M;
+    h += `<div style="flex:${d};background:${couleur(p.T,mode)}">${d >= 120 ? fr(p.T)+"°" : ""}</div>`;
+  });
+  if (maintenant){ const n = new Date(), m = n.getHours()*60 + n.getMinutes(); h += `<span class="maint" style="left:calc(${(m/1440*100).toFixed(2)}% - 1px)"></span>`; }
+  h += "</div>";
+  if (heures) h += '<div class="heures"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>';
+  return h;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function infos(){
+  const mode = modeMaison(), pref = MODES[mode].pref, r = S.statut.piece;
+  const etat = r[pref + "_setpoint_mode"] || "home", fin = r[pref + "_setpoint_end_time"];
+  const txt = {manual:"Consigne manuelle" + (fin ? " jusqu'à " + new Date(fin*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""),
+               off:"Arrêtée", home:"Suit le planning", max:"Puissance maximale", hg:"Hors-gel", away:"Mode absent"}[etat] || etat;
+  return {mode, etat, txt, mesure:r.therm_measured_temperature, hum:r.humidity, consigne:r[pref + "_setpoint_temperature"], joignable:r.reachable !== false};
+}
+function afficher(){
+  const i = infos(), mode = i.mode;
+  $("#sousTitre").textContent = (S.ctx.piece.name || "") + " · " + new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const auj = scenarioDuJour(new Date(), mode), dem = scenarioDuJour(new Date(Date.now()+864e5), mode);
+  const actif = S.scenarios.find(s => s.actif && s.mode === mode);
+  const cons = S.voulue != null ? S.voulue : (i.etat === "off" || i.consigne == null ? null : Number(i.consigne));
+  let h = `<section class="hero ${mode === "cooling" ? "froid" : ""} ${i.etat === "off" ? "arret" : ""}">
+    <div class="petit">Dans le ${esc(S.ctx.piece.name || "")}</div>
+    <div class="mesure">${i.mesure != null ? fr(i.mesure) + " °C" : "—"}</div>
+    <div class="puces"><span class="puce">Humidité ${i.hum ?? "—"} %</span><span class="puce">${MODES[mode].nom}</span><span class="puce jaune">${esc(i.txt)}</span>${i.joignable ? "" : '<span class="puce rouge">Clim injoignable</span>'}</div>
+    <div class="consigne"><button class="pm" data-pas="-0.5" aria-label="Baisser">−</button>
+      <div style="text-align:center"><div class="petit">Consigne</div><div class="val" id="valCons">${cons == null ? "—" : fr(cons,1) + "°"}</div></div>
+      <button class="pm" data-pas="0.5" aria-label="Monter">+</button></div>
+    <div class="durees">pendant ${[60,180,360].map(d => `<span class="chip ${S.duree === d ? "on" : ""}" data-duree="${d}">${d/60} h</span>`).join("")}</div>
+  </section>`;
+  const autre = S.scenarios.find(s => s.actif && s.mode !== mode);
+  if (autre && !actif) h += `<div class="err">Votre scénario « ${esc(scenarioDuJour(new Date(), autre.mode))} » ne s'applique pas encore : la maison est en mode ${MODES[mode].nom.toLowerCase()}. Dans l'appli Netatmo Home + Control, passez-la en mode ${MODES[autre.mode].nom.toLowerCase()}.</div>`;
+  h += `<section class="carte"><h2>Ma journée</h2><p class="sous">${actif ? "Scénario : " + esc(auj) : "Aucun planning actif pour le mode " + MODES[mode].nom.toLowerCase() + "."}</p>
+    ${actif ? frise(actif.jours[jourSemaine(new Date())], mode, true) : ""}
+    <div class="prog" style="margin-top:12px"><div><small>Aujourd'hui</small><b>${esc(auj || "—")}</b></div><div><small>Demain</small><b>${esc(dem || "—")}</b></div></div></section>`;
+  h += `<section class="carte"><h2>Choisir un scénario</h2><p class="sous">Netatmo l'applique même téléphone éteint. « Demain » garde la journée d'aujourd'hui et bascule à minuit.</p>`;
+  const vis = S.scenarios.filter(s => !s.prog);
+  if (!vis.length) h += `<p class="sous">Aucun scénario : créez-en dans le logiciel Ma Clim du PC.</p>`;
+  vis.forEach(s => {
+    const c = s.nom === auj && s.mode === mode;
+    h += `<div class="sc ${c ? "courant" : ""}"><div class="tete"><b>${esc(s.nom)}</b><span class="mini ${s.mode === "cooling" ? "froid" : "chaud"}">${MODES[s.mode].nom}</span>${c ? '<span class="mini ok">Aujourd\'hui</span>' : ""}${s.nom === dem && s.mode === mode ? '<span class="mini ok">Demain</span>' : ""}</div>
+      ${frise(s.profil, s.mode, false, false)}
+      <div class="actions"><button data-auj="${s.id}">Aujourd'hui</button><button class="prim" data-dem="${s.id}">Demain</button></div></div>`;
+  });
+  h += `</section>`;
+  h += `<section class="carte"><h2>Mode de la maison : ${MODES[mode].nom}</h2><p class="sous" style="margin:4px 0 0">Netatmo ne laisse pas Ma Clim changer ce mode : changez-le dans l'appli Netatmo Home + Control.</p></section>`;
+  h += `<section class="carte"><h2>Actions rapides</h2><div class="ligne2" style="margin-top:10px"><button class="b2 danger" id="btnArret">Arrêter</button><button class="b2" id="btnReprendre">Reprendre le planning</button></div></section>`;
+  $("#app").innerHTML = h;
+}
+
+// ------------------------------------------------------------ actions
+function toast(t){ const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 4000); }
+async function action(fn, message){
+  $("#app").classList.add("attente");
+  try { await fn(); await new Promise(ok => setTimeout(ok, 700)); await charger(true); if (message) toast(message); }
+  catch(e){ toast("Netatmo a refusé : " + e.message); }
+  finally { $("#app").classList.remove("attente"); }
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button, .chip"); if (!b || !S.ctx) return;
+  if (b.dataset.pas){
+    const i = infos(); const base = S.voulue != null ? S.voulue : (i.consigne != null && i.etat !== "off" ? Number(i.consigne) : 20);
+    S.voulue = Math.min(30, Math.max(7, base + Number(b.dataset.pas)));
+    $("#valCons").textContent = fr(S.voulue,1) + "°";
+    clearTimeout(S.timer);
+    S.timer = setTimeout(() => { const t = S.voulue, m = modeMaison(), d = S.duree;
+      action(() => setPiece({[MODES[m].pref+"_setpoint_mode"]:"manual", [MODES[m].pref+"_setpoint_temperature"]:t, [MODES[m].pref+"_setpoint_end_time"]:Math.round(Date.now()/1000 + d*60)}),
+             "Consigne " + fr(t) + " °C pendant " + d/60 + " h.").then(() => S.voulue = null); }, 1300);
+  }
+  else if (b.dataset.duree){ S.duree = Number(b.dataset.duree); localStorage.setItem("duree", S.duree); afficher(); }
+  else if (b.dataset.mode){ if (b.dataset.mode !== modeMaison()) action(() => setMode(b.dataset.mode), "Mode " + MODES[b.dataset.mode].nom.toLowerCase() + "."); }
+  else if (b.dataset.auj){ const sc = S.scenarios.find(s => s.id === b.dataset.auj); action(() => choisirAujourdhui(sc), "Aujourd'hui : « " + sc.nom + " »."); }
+  else if (b.dataset.dem){ const sc = S.scenarios.find(s => s.id === b.dataset.dem); action(() => choisirDemain(sc), "Demain : « " + sc.nom + " » (bascule à minuit)."); }
+  else if (b.id === "btnArret"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"off"}), "Clim arrêtée."); }
+  else if (b.id === "btnReprendre"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"home"}), "La pièce suit de nouveau le planning."); }
+});
+$("#btnMaj").addEventListener("click", () => S.cfg && action(async () => {}, "À jour."));
+
+async function charger(tout){
+  if (tout || !S.ctx) await chargerMaison();
+  await chargerStatut();
+  afficher();
+}
+
+// ------------------------------------------------------------ écrans d'installation
+function ecranInstaller(){
+  $("#app").innerHTML = `<div class="centre"><h2>Installer Ma Clim</h2><p>Pour l'avoir comme une appli sur l'iPhone :</p>
+    <div class="etape">1. Touchez <b>Partager</b> (le carré avec une flèche, en bas de Safari).</div>
+    <div class="etape">2. Choisissez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</div>
+    <div class="etape">3. Ouvrez <b>Ma Clim</b> depuis l'écran d'accueil.</div>
+    <p style="font-size:13px">Votre accès Netatmo est dans ce lien : il sera utilisé seulement par l'appli installée.</p></div>`;
+}
+function ecranSansConfig(msg){
+  $("#app").innerHTML = `<div class="centre"><h2>Ma Clim n'est pas encore reliée</h2>
+    <p>${msg || "Sur le PC, ouvrez Ma Clim → « Installer sur mon iPhone » et scannez le QR code avec l'appareil photo."}</p>
+    <div class="carte" style="text-align:left"><h2>Ou collez le code d'installation</h2><p class="sous">Le texte affiché sous le QR code sur le PC.</p>
+    <textarea id="code" placeholder="https://…#c=…"></textarea><button class="prim-large" id="btnCode">Relier Ma Clim</button></div></div>`;
+  $("#btnCode").onclick = () => {
+    const v = $("#code").value.trim(); const i = v.indexOf("#c="); if (i < 0) return toast("Code incomplet.");
+    location.hash = v.slice(i); location.reload();
+  };
+}
+
+async function demarrer(){
+  const lien = configDepuisLien();
+  S.cfg = lireConfig();
+  if (lien && (!S.cfg || lien.r !== S.cfg.r || lien.a)){
+    // Safari (pas encore installée) : on n'utilise pas l'accès ici, sinon l'appli installée ne pourrait plus s'en servir
+    if (!estInstallee() && !lien.a && !lien.test){ ecranInstaller(); return; }
+    S.cfg = lien; localStorage.setItem("cfg", JSON.stringify(lien));
+  }
+  if (location.hash.startsWith("#c=") && estInstallee()) history.replaceState(null, "", location.pathname);
+  if (!S.cfg){ ecranSansConfig(); return; }
+  try { await charger(true); }
+  catch(e){
+    if (e.message === "CONNEXION"){ localStorage.removeItem("cfg"); ecranSansConfig("L'accès Netatmo a expiré : refaites « Installer sur mon iPhone » sur le PC."); }
+    else $("#app").innerHTML = `<div class="err">Netatmo ne répond pas : ${esc(e.message)}. Touchez ↻ pour réessayer.</div>`;
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ctx) charger(false).catch(() => {}); });
+demarrer();
+</script>
+</body>
+</html>
