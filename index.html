@@ -194,8 +194,8 @@ function suite(nom){
   return {avant:m[1], apres:m[2], des:d};
 }
 function lireScenarios(m){
-  return (m.schedules||[]).filter(s => s.name && (s.type === "therm" || s.type === "cooling")).map(s => {
-    const mode = s.type === "cooling" ? "cooling" : "heating";
+  return (m.schedules||[]).filter(s => s.name && ["therm","cooling","auto"].includes(s.type)).map(s => {
+    const mode = s.type === "cooling" ? "cooling" : s.type === "auto" ? "auto" : "heating";
     const jours = [0,1,2,3,4,5,6].map(j => profilJour(s, j, MODES[mode].champ));
     return {id:s.id, nom:s.name, mode, actif:!!s.selected, jours, profil:jours[0], prog:suite(s.name)};
   });
@@ -218,7 +218,9 @@ function corpsPlanning(mode, jours){
   for (let i = 0; i < Math.max(3, temps.length); i++){
     const t = i < temps.length ? temps[i] : temps[temps.length-1];
     if (i < temps.length) idx[t] = i;
-    zones.push({id:i, name:fr(t)+" °C", type: i < 3 ? base[i] : 4, rooms:[{id:S.ctx.piece.id, [champ]:t}]});
+    const z = {id:i, name:fr(t)+" °C", type: i < 3 ? base[i] : 4, rooms:[{id:S.ctx.piece.id, [champ]:t}]};
+    if (S.ctx.clim) z.modules = [{id:S.ctx.clim.id, fan_mode:"auto"}];   // soufflerie gérée par la clim
+    zones.push(z);
   }
   let tt = []; jours.forEach((p, j) => p.forEach(x => tt.push({zone_id:idx[Number(x.T)], m_offset:j*1440 + x.M})));
   tt.sort((a,b) => a.m_offset - b.m_offset);
@@ -228,7 +230,7 @@ function corpsPlanning(mode, jours){
 async function setMode(mode){ await api("setstate","POST",{home:{id:S.ctx.maison.id, temperature_control_mode:mode}}); }
 async function setPiece(champs){ await api("setstate","POST",{home:{id:S.ctx.maison.id, rooms:[Object.assign({id:S.ctx.piece.id}, champs)]}}); }
 async function activer(id, type){
-  const b = {home_id:S.ctx.maison.id, schedule_id:id}; if (type === "cooling") b.schedule_type = "cooling";
+  const b = {home_id:S.ctx.maison.id, schedule_id:id}; if (type !== "therm") b.schedule_type = type;
   await api("switchhomeschedule","POST",b,true);
 }
 async function nettoyer(garder){
@@ -252,7 +254,8 @@ async function choisirDemain(sc){
   const c = corpsPlanning(sc.mode, jours);
   const corps = {home_id:S.ctx.maison.id, name:nom, schedule_type:MODES[sc.mode].type, zones:c.zones, timetable:c.timetable};
   const ref = (S.ctx.maison.schedules||[]).find(s => s.type === "therm" && s.hg_temp);
-  if (sc.mode === "heating"){ corps.hg_temp = ref ? ref.hg_temp : 7; corps.away_temp = ref ? ref.away_temp : 12; } else corps.cooling_away_temp = 30;
+  if (sc.mode === "heating"){ corps.hg_temp = ref ? ref.hg_temp : 7; corps.away_temp = ref ? ref.away_temp : 12; }
+  else if (sc.mode === "auto") corps.auto_away_temp = 18; else corps.cooling_away_temp = 30;
   const id = (await api("createnewhomeschedule","POST",corps)).body.schedule_id;
   await essaiMode(sc.mode);
   await activer(id, MODES[sc.mode].type);
@@ -304,7 +307,7 @@ function afficher(){
     ${actif ? frise(actif.jours[jourSemaine(new Date())], mode, true) : ""}
     <div class="prog" style="margin-top:12px"><div><small>Aujourd'hui</small><b>${esc(auj || "—")}</b></div><div><small>Demain</small><b>${esc(dem || "—")}</b></div></div></section>`;
   h += `<section class="carte"><h2>Choisir un scénario</h2><p class="sous">Netatmo l'applique même téléphone éteint. « Demain » garde la journée d'aujourd'hui et bascule à minuit.</p>`;
-  const vis = S.scenarios.filter(s => !s.prog);
+  const vis = S.scenarios.filter(s => !s.prog && s.mode === mode);
   if (!vis.length) h += `<p class="sous">Aucun scénario : créez-en dans le logiciel Ma Clim du PC.</p>`;
   vis.forEach(s => {
     const c = s.nom === auj && s.mode === mode;
@@ -313,7 +316,7 @@ function afficher(){
       <div class="actions"><button data-auj="${s.id}">Aujourd'hui</button><button class="prim" data-dem="${s.id}">Demain</button></div></div>`;
   });
   h += `</section>`;
-  h += `<section class="carte"><h2>Mode de la maison : ${MODES[mode].nom}</h2><p class="sous" style="margin:4px 0 0">Netatmo ne laisse pas Ma Clim changer ce mode : changez-le dans l'appli Netatmo Home + Control.</p></section>`;
+  h += `<section class="carte"><h2>Mode de la maison : ${MODES[mode].nom}</h2><p class="sous" style="margin:4px 0 0">${mode === "auto" ? "La clim chauffe ou refroidit toute seule pour atteindre la consigne, soufflerie en auto." : "Vos scénarios sont faits pour ce mode."}</p></section>`;
   h += `<section class="carte"><h2>Actions rapides</h2><div class="ligne2" style="margin-top:10px"><button class="b2 danger" id="btnArret">Arrêter</button><button class="b2" id="btnReprendre">Reprendre le planning</button></div></section>`;
   $("#app").innerHTML = h;
 }
