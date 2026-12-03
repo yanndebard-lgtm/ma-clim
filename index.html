@@ -74,8 +74,28 @@ header button{margin-left:auto}
 .sc .actions button{flex:1;border:0;border-radius:12px;padding:10px;font-weight:600;font-size:13.5px;background:#EEF3FB;color:var(--bleuf)}
 .sc .actions button.prim{background:linear-gradient(135deg,#4F86D8,#2B4F96);color:#fff}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:#0F172A;color:#fff;border-radius:14px;padding:13px 16px;font-size:14px;
-  box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(150%);transition:transform .3s}
-.toast.on{transform:none}
+  box-shadow:0 8px 24px rgba(0,0,0,.3);transform:translateY(40px);opacity:0;visibility:hidden;transition:transform .3s,opacity .3s,visibility .3s;z-index:20}
+.toast.on{transform:none;opacity:1;visibility:visible}
+.modes{display:flex;gap:8px}
+.modes button{flex:1;border:2px solid #D6E0F0;background:#F3F6FC;border-radius:16px;padding:12px 6px;font-size:16px;font-weight:700;color:#334155}
+.modes button.on.chaud{background:linear-gradient(135deg,#FDBA74,#EA580C);border-color:transparent;color:#fff}
+.modes button.on.froid{background:linear-gradient(135deg,#60A5FA,#1D4ED8);border-color:transparent;color:#fff}
+.reglage{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px}
+.reglage .val{font-size:44px;font-weight:700;color:var(--texte)}
+.reglage .pm{background:#EEF3FB;border-color:#D6E0F0;color:var(--bleuf)}
+.choix{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 4px}
+.choix span{padding:7px 12px;border-radius:11px;background:#EEF3FB;color:var(--bleuf);font-weight:600;font-size:14px;border:1px solid #D6E0F0}
+.choix span.on{background:var(--bleuf);color:#fff;border-color:transparent}
+.etiq{font-size:12px;color:var(--gris);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:12px;text-align:center}
+.appliquer{width:100%;border:0;border-radius:15px;padding:15px;font-size:16.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,#4F86D8,#2B4F96);margin-top:14px}
+.appliquer.chaud{background:linear-gradient(135deg,#FB923C,#C2410C)}
+.appliquer.froid{background:linear-gradient(135deg,#3B82F6,#1E40AF)}
+.note{font-size:12.5px;color:var(--gris);margin:10px 2px 0;line-height:1.4}
+.feuille{position:fixed;inset:0;background:rgba(5,10,24,.55);display:flex;align-items:flex-end;z-index:30}
+.feuille > div{background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);width:100%;max-height:88vh;overflow:auto}
+.feuille h2{margin:0 0 6px;font-size:18px}
+.feuille ol{padding-left:20px;margin:8px 0;font-size:14.5px;line-height:1.5}
+.feuille b{color:var(--bleuf)}
 .attente{opacity:.55;pointer-events:none}
 .centre{color:#EEF3FF;text-align:center;padding:40px 10px}
 .centre h2{font-size:20px}
@@ -110,8 +130,12 @@ const MODES = {
 const $ = s => document.querySelector(s);
 const fr = (v, d=1) => Number(v).toLocaleString("fr-FR", {minimumFractionDigits:0, maximumFractionDigits:d});
 const hh = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
-let S = { cfg:null, acces:null, expire:0, ctx:null, statut:null, scenarios:[], voulue:null, timer:null,
-          duree: Number(localStorage.getItem("duree") || 180) };
+const BOOST = 3;   // même valeur que le robot (montée rapide : consigne poussée de 3 °C)
+const RACCOURCIS = {heating:"Clim chaud", cooling:"Clim froid"};
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
+let S = { cfg:null, acces:null, expire:0, ctx:null, statut:null, scenarios:[], voulue:null,
+          duree: Number(lsGet("duree", 180)) };
 
 // ------------------------------------------------------------ configuration (QR code du PC)
 function lireConfig(){
@@ -279,28 +303,57 @@ function frise(profil, mode, maintenant, heures=true){
   return h;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// objectif du planning actif à cet instant
+function ciblePlanning(mode){
+  const a = S.scenarios.find(s => s.actif && s.mode === mode); if (!a) return null;
+  const n = new Date(), m = n.getHours()*60 + n.getMinutes(); let t = null;
+  (a.jours[jourSemaine(n)] || []).forEach(p => { if (p.M <= m) t = p.T; });
+  return t;
+}
+const sensMode = m => m === "heating" ? 1 : m === "cooling" ? -1 : 0;
+const heureFin = f => new Date(f*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 function infos(){
-  const mode = modeMaison(), pref = MODES[mode].pref, r = S.statut.piece;
-  const etat = r[pref + "_setpoint_mode"] || "home", fin = r[pref + "_setpoint_end_time"];
-  const telecommande = etat === "manual" && !(fin && Number(fin) % 60 === 37);   // pas signé Ma Clim = télécommande
-  const txt = {manual: telecommande ? "Télécommande prioritaire" : "Consigne manuelle" + (fin ? " jusqu'à " + new Date(fin*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : ""),
-               off:"Arrêtée", home:"Suit le planning", max:"Puissance maximale", hg:"Hors-gel", away:"Mode absent"}[etat] || etat;
-  return {mode, etat, txt, telecommande, mesure:r.therm_measured_temperature, hum:r.humidity, consigne:r[pref + "_setpoint_temperature"], joignable:r.reachable !== false};
+  const mode = modeMaison(), pref = MODES[mode].pref, r = S.statut.piece, c = S.statut.clim || {};
+  const etat = r[pref + "_setpoint_mode"] || "home", fin = r[pref + "_setpoint_end_time"], sec = fin ? Number(fin) % 60 : -1;
+  // signatures : :37 Ma Clim, :51 montée rapide du planning, :52 montée rapide d'une consigne Ma Clim ; sinon télécommande
+  const boost = etat === "manual" && (sec === 51 || sec === 52);
+  const telecommande = etat === "manual" && ![37, 51, 52].includes(sec);
+  let consigne = r[pref + "_setpoint_temperature"];
+  if (boost) consigne = sec === 51 ? ciblePlanning(mode) : Number(consigne) - sensMode(mode) * BOOST;
+  const manuel = etat === "manual" && (sec === 37 || sec === 52);
+  const txt = boost && sec === 51 ? "Suit le planning" : manuel ? "Jusqu'à " + heureFin(fin)
+            : ({manual:"Télécommande prioritaire", off:"Arrêtée", home:"Suit le planning", max:"Puissance maximale", hg:"Hors-gel", away:"Mode absent"}[etat] || etat);
+  const souffle = c.fan_mode === "manual" ? (Number(c.fan_speed) >= 3 ? "Ventilation à fond" : "Ventilation " + c.fan_speed) : c.fan_mode ? "Ventilation auto" : "";
+  return {mode, etat, txt, telecommande, boost, manuel, fin, souffle, mesure:r.therm_measured_temperature, hum:r.humidity, consigne, joignable:r.reachable !== false};
 }
 function afficher(){
   const i = infos(), mode = i.mode;
   $("#sousTitre").textContent = (S.ctx.piece.name || "") + " · " + new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   const auj = scenarioDuJour(new Date(), mode), dem = scenarioDuJour(new Date(Date.now()+864e5), mode);
   const actif = S.scenarios.find(s => s.actif && s.mode === mode);
-  const cons = S.voulue != null ? S.voulue : (i.etat === "off" || i.consigne == null ? null : Number(i.consigne));
+  const actuelle = i.etat === "off" || i.consigne == null ? null : Number(i.consigne);
+  if (S.voulue == null) S.voulue = actuelle != null ? actuelle : (mode === "cooling" ? 25 : 21);
+  const presque = actuelle != null && i.mesure != null && Math.abs(actuelle - i.mesure) <= 0.2;
   let h = `<section class="hero ${mode === "cooling" ? "froid" : ""} ${i.etat === "off" ? "arret" : ""}">
     <div class="petit">Dans le ${esc(S.ctx.piece.name || "")}</div>
     <div class="mesure">${i.mesure != null ? fr(i.mesure) + " °C" : "—"}</div>
-    <div class="puces"><span class="puce">Humidité ${i.hum ?? "—"} %</span><span class="puce">${MODES[mode].nom}</span><span class="puce jaune">${esc(i.txt)}</span>${i.joignable ? "" : '<span class="puce rouge">Clim injoignable</span>'}</div>
-    <div class="consigne"><button class="pm" data-pas="-0.5" aria-label="Baisser">−</button>
-      <div style="text-align:center"><div class="petit">Consigne</div><div class="val" id="valCons">${cons == null ? "—" : fr(cons,1) + "°"}</div></div>
-      <button class="pm" data-pas="0.5" aria-label="Monter">+</button></div>
-    <div class="durees">pendant ${[60,180,360].map(d => `<span class="chip ${S.duree === d ? "on" : ""}" data-duree="${d}">${d/60} h</span>`).join("")}</div>
+    <div class="puces"><span class="puce">Humidité ${i.hum ?? "—"} %</span>${i.etat === "off" ? "" : `<span class="puce">Objectif ${actuelle == null ? "—" : fr(actuelle) + " °C"}</span>`}<span class="puce jaune">${esc(i.txt)}</span>
+      ${i.boost ? '<span class="puce" style="background:#FFEDD5;color:#9A3412">Montée rapide</span>' : ""}${i.souffle && i.etat !== "off" ? `<span class="puce">${i.souffle}</span>` : ""}${i.joignable ? "" : '<span class="puce rouge">Clim injoignable</span>'}</div>
+  </section>`;
+  // ---- réglage principal : chaud / froid, température, durée
+  const temps = mode === "cooling" ? [23,24,25,26,27] : [19,20,21,22,23];
+  const cl = mode === "cooling" ? "froid" : mode === "heating" ? "chaud" : "";
+  h += `<section class="carte"><h2>Régler la clim</h2>
+    <div class="modes" style="margin-top:10px"><button class="chaud ${mode === "heating" ? "on" : ""}" data-mode="heating">🔥 Chaud</button><button class="froid ${mode === "cooling" ? "on" : ""}" data-mode="cooling">❄️ Froid</button></div>
+    ${mode === "auto" ? '<p class="note">La maison est en mode automatique : choisissez Chaud ou Froid.</p>' : ""}
+    <div class="etiq">Température souhaitée</div>
+    <div class="reglage"><button class="pm" data-pas="-0.5" aria-label="Baisser">−</button><div class="val" id="valCons">${fr(S.voulue,1)}°</div><button class="pm" data-pas="0.5" aria-label="Monter">+</button></div>
+    <div class="choix">${temps.map(t => `<span data-temp="${t}" class="${S.voulue === t ? "on" : ""}">${t}°</span>`).join("")}</div>
+    <div class="etiq">Pendant</div>
+    <div class="choix">${[60,180,360,720].map(d => `<span data-duree="${d}" class="${S.duree === d ? "on" : ""}">${d/60} h</span>`).join("")}</div>
+    <button class="appliquer ${cl}" id="btnAppliquer">Mettre ${fr(S.voulue,1)} °C pendant ${S.duree/60} h</button>
+    <p class="note">${presque ? "Objectif presque atteint : ventilation en auto." : "Tant que la pièce est loin de l'objectif, le robot met la ventilation à fond et pousse la clim, puis revient à la normale à 0,2 °C près."} Ensuite, retour au planning.</p>
+    <div class="ligne2" style="margin-top:12px"><button class="b2 danger" id="btnArret">Arrêter</button><button class="b2" id="btnReprendre">Revenir au planning</button></div>
   </section>`;
   if (i.telecommande) h += `<section class="carte" style="background:#EEF4FF;border-color:#C7D7F5"><h2>Télécommande prioritaire</h2><p class="sous">Consigne ${fr(i.consigne)} °C réglée avec la télécommande : scénarios et robot en pause jusqu'à ce que vous relanciez le scénario.</p><button class="prim-large" id="btnRelancer" style="color:#fff;background:linear-gradient(135deg,#4F86D8,#2B4F96)">Relancer le scénario</button></section>`;
   const autre = S.scenarios.find(s => s.actif && s.mode !== mode);
@@ -318,9 +371,35 @@ function afficher(){
       <div class="actions"><button data-auj="${s.id}">Aujourd'hui</button><button class="prim" data-dem="${s.id}">Demain</button></div></div>`;
   });
   h += `</section>`;
-  h += `<section class="carte"><h2>Mode de la maison : ${MODES[mode].nom}</h2><p class="sous" style="margin:4px 0 0">${mode === "auto" ? "La clim chauffe ou refroidit toute seule pour atteindre la consigne, soufflerie en auto." : "Vos scénarios sont faits pour ce mode."}</p></section>`;
-  h += `<section class="carte"><h2>Actions rapides</h2><div class="ligne2" style="margin-top:10px"><button class="b2 danger" id="btnArret">Arrêter</button><button class="b2" id="btnReprendre">Reprendre le planning</button></div></section>`;
+  h += `<p class="note" style="color:#B2C4E6;text-align:center;margin-top:14px"><a href="#" id="lienAide" style="color:#FFE27A">Installer les raccourcis Chaud / Froid</a></p>`;
   $("#app").innerHTML = h;
+}
+
+// Netatmo refuse à Ma Clim de changer chaud / froid : on passe par un raccourci iPhone (app Maison)
+function aideRaccourcis(mode){
+  const f = document.createElement("div"); f.className = "feuille";
+  f.innerHTML = `<div><h2>Chaud / Froid : 2 raccourcis à créer une fois</h2>
+    <p class="note" style="margin-top:0">Netatmo n'autorise pas Ma Clim à changer le mode. L'iPhone, lui, le peut (app Maison). À faire une seule fois :</p>
+    <ol><li>Ouvrez l'app <b>Raccourcis</b> › <b>+</b> (nouveau raccourci).</li>
+      <li>Touchez <b>Ajouter une action</b>, cherchez <b>Maison</b> › <b>Contrôler ma maison</b>.</li>
+      <li>Choisissez la clim du <b>Séjour</b>, mettez <b>Allumé</b> et le mode <b>Chauffer</b>. Ne réglez pas la température (Ma Clim s'en charge).</li>
+      <li>Nommez le raccourci exactement <b>Clim chaud</b>, puis OK.</li>
+      <li>Refaites pareil avec le mode <b>Refroidir</b>, nommé <b>Clim froid</b>.</li></ol>
+    <p class="note">Ensuite, les boutons 🔥 Chaud et ❄️ Froid lancent le raccourci : revenez dans Ma Clim, elle se met à jour toute seule.</p>
+    ${mode ? `<button class="appliquer" id="fLancer">Lancer « ${RACCOURCIS[mode]} »</button>` : ""}
+    <div class="ligne2" style="margin-top:10px"><button class="b2" id="fFait">C'est fait</button><button class="b2" id="fMaison">Ouvrir l'app Maison</button></div>
+    <button class="b2" id="fFermer" style="width:100%;margin-top:10px">Fermer</button></div>`;
+  document.body.appendChild(f);
+  const fermer = () => f.remove();
+  f.addEventListener("click", e => { if (e.target === f) fermer(); });
+  f.querySelector("#fFermer").onclick = fermer;
+  f.querySelector("#fFait").onclick = () => { lsSet("raccourcis", "1"); fermer(); if (mode) lancerRaccourci(mode); };
+  f.querySelector("#fMaison").onclick = () => { location.href = "com.apple.home://"; };
+  if (mode) f.querySelector("#fLancer").onclick = () => { fermer(); lancerRaccourci(mode); };
+}
+function lancerRaccourci(mode){
+  S.retourMode = true;
+  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(RACCOURCIS[mode]);
 }
 
 // ------------------------------------------------------------ actions
@@ -332,29 +411,33 @@ async function action(fn, message){
   finally { $("#app").classList.remove("attente"); }
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button, .chip"); if (!b || !S.ctx) return;
-  if (b.dataset.pas){
-    const i = infos(); const base = S.voulue != null ? S.voulue : (i.consigne != null && i.etat !== "off" ? Number(i.consigne) : 20);
-    S.voulue = Math.min(30, Math.max(7, base + Number(b.dataset.pas)));
-    $("#valCons").textContent = fr(S.voulue,1) + "°";
-    clearTimeout(S.timer);
-    S.timer = setTimeout(() => { const t = S.voulue, m = modeMaison(), d = S.duree;
-      action(() => setPiece({[MODES[m].pref+"_setpoint_mode"]:"manual", [MODES[m].pref+"_setpoint_temperature"]:t, [MODES[m].pref+"_setpoint_end_time"]:Math.floor((Date.now()/1000 + d*60)/60)*60 + 37}),   // :37 = signé Ma Clim
-             "Consigne " + fr(t) + " °C pendant " + d/60 + " h.").then(() => S.voulue = null); }, 1300);
+  if (ev.target.id === "lienAide"){ ev.preventDefault(); aideRaccourcis(null); return; }
+  const b = ev.target.closest("button, [data-temp], [data-duree]"); if (!b || !S.ctx || b.closest(".feuille")) return;
+  const pref = () => MODES[modeMaison()].pref;
+  if (b.dataset.pas){ S.voulue = Math.min(30, Math.max(16, S.voulue + Number(b.dataset.pas))); afficher(); }
+  else if (b.dataset.temp){ S.voulue = Number(b.dataset.temp); afficher(); }
+  else if (b.dataset.duree){ S.duree = Number(b.dataset.duree); lsSet("duree", S.duree); afficher(); }
+  else if (b.dataset.mode){
+    const m = b.dataset.mode;
+    if (m === modeMaison()) return toast("La clim est déjà en mode " + MODES[m].nom.toLowerCase() + ".");
+    if (lsGet("raccourcis", "") === "1") lancerRaccourci(m); else aideRaccourcis(m);
   }
-  else if (b.dataset.duree){ S.duree = Number(b.dataset.duree); localStorage.setItem("duree", S.duree); afficher(); }
-  else if (b.dataset.mode){ if (b.dataset.mode !== modeMaison()) action(() => setMode(b.dataset.mode), "Mode " + MODES[b.dataset.mode].nom.toLowerCase() + "."); }
+  else if (b.id === "btnAppliquer"){
+    const t = S.voulue, d = S.duree;
+    action(() => setPiece({[pref()+"_setpoint_mode"]:"manual", [pref()+"_setpoint_temperature"]:t, [pref()+"_setpoint_end_time"]:Math.floor((Date.now()/1000 + d*60)/60)*60 + 37}),   // :37 = signé Ma Clim
+           fr(t) + " °C pendant " + d/60 + " h. Le robot pousse la clim d'ici 1 minute.");
+  }
   else if (b.dataset.auj){ const sc = S.scenarios.find(s => s.id === b.dataset.auj); action(() => choisirAujourdhui(sc), "Aujourd'hui : « " + sc.nom + " »."); }
   else if (b.dataset.dem){ const sc = S.scenarios.find(s => s.id === b.dataset.dem); action(() => choisirDemain(sc), "Demain : « " + sc.nom + " » (bascule à minuit)."); }
-  else if (b.id === "btnArret"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"off"}), "Clim arrêtée."); }
-  else if (b.id === "btnRelancer"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"home"}), "Scénario relancé."); }
-  else if (b.id === "btnReprendre"){ action(() => setPiece({[MODES[modeMaison()].pref+"_setpoint_mode"]:"home"}), "La pièce suit de nouveau le planning."); }
+  else if (b.id === "btnArret"){ action(() => setPiece({[pref()+"_setpoint_mode"]:"off"}), "Clim arrêtée."); }
+  else if (b.id === "btnRelancer" || b.id === "btnReprendre"){ action(() => setPiece({[pref()+"_setpoint_mode"]:"home"}), "La clim suit de nouveau le planning."); }
 });
 $("#btnMaj").addEventListener("click", () => S.cfg && action(async () => {}, "À jour."));
 
 async function charger(tout){
   if (tout || !S.ctx) await chargerMaison();
   await chargerStatut();
+  if (S.dernierMode !== modeMaison()){ if (S.dernierMode) toast("Mode " + MODES[modeMaison()].nom.toLowerCase() + "."); S.dernierMode = modeMaison(); S.voulue = null; }
   afficher();
 }
 
@@ -393,7 +476,8 @@ async function demarrer(){
     else $("#app").innerHTML = `<div class="err">Netatmo ne répond pas : ${esc(e.message)}. Touchez ↻ pour réessayer.</div>`;
   }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ctx) charger(false).catch(() => {}); });
+// retour dans l'appli (après un raccourci Chaud / Froid) : on relit tout, mode compris
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ctx) charger(true).catch(() => {}); });
 demarrer();
 </script>
 </body>
