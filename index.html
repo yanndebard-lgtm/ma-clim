@@ -130,7 +130,7 @@ const MODES = {
 const $ = s => document.querySelector(s);
 const fr = (v, d=1) => Number(v).toLocaleString("fr-FR", {minimumFractionDigits:0, maximumFractionDigits:d});
 const hh = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
-const BOOST = 3;   // même valeur que le robot (montée rapide : consigne poussée de 3 °C)
+const BOOST = 5;   // même valeur que le robot (montée rapide : consigne poussée de 5 °C)
 const RACCOURCIS = {heating:"Clim chaud", cooling:"Clim froid"};
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
@@ -345,7 +345,7 @@ function afficher(){
   const cl = mode === "cooling" ? "froid" : mode === "heating" ? "chaud" : "";
   h += `<section class="carte"><h2>Régler la clim</h2>
     <div class="modes" style="margin-top:10px"><button class="chaud ${mode === "heating" ? "on" : ""}" data-mode="heating">🔥 Chaud</button><button class="froid ${mode === "cooling" ? "on" : ""}" data-mode="cooling">❄️ Froid</button></div>
-    ${mode === "auto" ? '<p class="note">La maison est en mode automatique : choisissez Chaud ou Froid.</p>' : ""}
+    ${mode === "auto" ? '<div class="err"><b>Attention : la clim est en mode automatique.</b> Dans ce mode elle ne chauffe pas (nuit du 3 au 4/12 : 17,9 → 16,1 °C alors que 21 °C étaient demandés). Appuyez sur 🔥 Chaud (ou Froid en été).</div>' : ""}
     <div class="etiq">Température souhaitée</div>
     <div class="reglage"><button class="pm" data-pas="-0.5" aria-label="Baisser">−</button><div class="val" id="valCons">${fr(S.voulue,1)}°</div><button class="pm" data-pas="0.5" aria-label="Monter">+</button></div>
     <div class="choix">${temps.map(t => `<span data-temp="${t}" class="${S.voulue === t ? "on" : ""}">${t}°</span>`).join("")}</div>
